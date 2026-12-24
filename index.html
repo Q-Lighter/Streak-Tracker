@@ -2,631 +2,707 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Streak Tracker</title>
-    <!-- Tailwind CSS CDN for clean, responsive utility styling -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Inter font for crisp numeric and UI typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
-            },
-          },
-        },
-      };
-    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Streak</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1.25rem;
+        background: #ffffff;
+        color: #111111;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      main {
+        width: 100%;
+        max-width: 780px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.5rem;
+      }
+
+      .hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+        text-align: center;
+      }
+
+      .count {
+        font-size: clamp(4.5rem, 16vw, 8.5rem);
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.04em;
+      }
+
+      .status {
+        color: #525252;
+        font-size: 0.95rem;
+        min-height: 1.3em;
+      }
+
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      button {
+        font: inherit;
+        cursor: pointer;
+        border-radius: 999px;
+        transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+      }
+
+      .btn-primary {
+        padding: 0.85rem 1.85rem;
+        font-size: 1rem;
+        font-weight: 600;
+        border: 1px solid #171717;
+        background: #171717;
+        color: #ffffff;
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+
+      .btn-ghost {
+        padding: 0.5rem 0.95rem;
+        font-size: 0.85rem;
+        font-weight: 500;
+        border: 1px solid #d4d4d4;
+        background: #ffffff;
+        color: #404040;
+      }
+
+      .btn-ghost:hover:not(:disabled) {
+        border-color: #171717;
+        color: #171717;
+      }
+
+      .btn-ghost:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      .calendar-card {
+        width: 100%;
+        border: 1px solid #e5e5e5;
+        border-radius: 14px;
+        padding: 1rem 1.1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .calendar-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
+      .year-switcher {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .year-label {
+        font-size: 0.95rem;
+        font-weight: 600;
+        min-width: 3.2rem;
+        text-align: center;
+      }
+
+      .year-btn {
+        width: 1.9rem;
+        height: 1.9rem;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #e5e5e5;
+        background: #ffffff;
+        color: #262626;
+        font-size: 0.9rem;
+      }
+
+      .year-btn:hover:not(:disabled) {
+        border-color: #171717;
+      }
+
+      .year-btn:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+
+      .stats {
+        font-size: 0.85rem;
+        color: #525252;
+      }
+
+      .stats strong {
+        color: #171717;
+        font-weight: 600;
+      }
+
+      .calendar-scroll {
+        overflow-x: auto;
+        padding-bottom: 0.25rem;
+      }
+
+      .months-row {
+        display: grid;
+        grid-template-columns: repeat(53, 11px);
+        gap: 3px;
+        margin-left: 26px;
+        margin-bottom: 4px;
+        font-size: 10px;
+        color: #737373;
+        min-height: 13px;
+      }
+
+      .grid-wrap {
+        display: flex;
+        align-items: flex-start;
+        gap: 6px;
+      }
+
+      .day-labels {
+        display: grid;
+        grid-template-rows: repeat(7, 11px);
+        gap: 3px;
+        font-size: 9px;
+        color: #737373;
+        line-height: 11px;
+        width: 20px;
+        text-align: right;
+      }
+
+      .calendar-grid {
+        display: grid;
+        grid-template-rows: repeat(7, 11px);
+        grid-auto-flow: column;
+        grid-auto-columns: 11px;
+        gap: 3px;
+      }
+
+      .cell {
+        width: 11px;
+        height: 11px;
+        border-radius: 2px;
+        background: #ffffff;
+        border: 1px solid #e5e5e5;
+      }
+
+      .cell.empty {
+        background: transparent;
+        border-color: transparent;
+      }
+
+      .cell.previous {
+        background: #d4d4d4;
+        border-color: #d4d4d4;
+      }
+
+      .cell.current {
+        background: #171717;
+        border-color: #171717;
+      }
+
+      .cell.today {
+        outline: 1.5px solid #171717;
+        outline-offset: 1px;
+      }
+
+      .calendar-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        font-size: 0.78rem;
+        color: #737373;
+      }
+
+      .legend {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+      }
+
+      .nudge {
+        width: 100%;
+        font-size: 0.85rem;
+        color: #404040;
+        background: #f5f5f5;
+        border: 1px solid #e5e5e5;
+        border-radius: 10px;
+        padding: 0.65rem 0.9rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
+      .data-bar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+      }
+
+      .confirm-bar {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 0.65rem;
+        font-size: 0.85rem;
+        color: #404040;
+        flex-wrap: wrap;
+      }
+
+      .confirm-bar.open {
+        display: flex;
+      }
+
+      .feedback {
+        font-size: 0.82rem;
+        color: #525252;
+        min-height: 1.2em;
+        text-align: center;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+    </style>
   </head>
-  <body
-    class="bg-white text-neutral-900 font-sans min-h-screen flex items-center justify-center p-6 sm:p-10 antialiased selection:bg-neutral-900 selection:text-white"
-  >
-    <!-- Centered vertical stack for the streak readout, status message, button, and year calendar -->
-    <main
-      aria-live="polite"
-      class="w-full max-w-4xl flex flex-col items-center justify-center text-center gap-5"
-    >
-      <!-- Large bold numeric streak count -->
-      <div
-        id="count"
-        class="text-[clamp(4.5rem,20vw,9.5rem)] font-extrabold leading-none tracking-tight tabular-nums text-neutral-900 transition-transform duration-200"
-      >
-        0
+  <body>
+    <main>
+      <section class="hero" aria-live="polite">
+        <div id="count" class="count">0</div>
+        <div id="status" class="status"></div>
+        <div class="actions">
+          <button id="done-btn" class="btn-primary" type="button">Mark today done</button>
+          <button id="undo-btn" class="btn-ghost hidden" type="button">Undo today</button>
+        </div>
+      </section>
+
+      <section class="calendar-card" aria-label="Year streak calendar">
+        <div class="calendar-header">
+          <div class="year-switcher">
+            <button id="prev-year-btn" class="year-btn" type="button" aria-label="Previous year">&larr;</button>
+            <span id="year-label" class="year-label"></span>
+            <button id="next-year-btn" class="year-btn" type="button" aria-label="Next year">&rarr;</button>
+          </div>
+          <div class="stats">
+            Best: <strong id="best-streak">0</strong> &middot; Total: <strong id="total-days">0</strong>
+          </div>
+        </div>
+
+        <div class="calendar-scroll">
+          <div id="months-row" class="months-row"></div>
+          <div class="grid-wrap">
+            <div class="day-labels" aria-hidden="true">
+              <span></span>
+              <span>Mon</span>
+              <span></span>
+              <span>Wed</span>
+              <span></span>
+              <span>Fri</span>
+              <span></span>
+            </div>
+            <div id="calendar-grid" class="calendar-grid"></div>
+          </div>
+        </div>
+
+        <div class="calendar-footer">
+          <div class="legend">
+            <span class="legend-item"><span class="cell"></span> Unlogged</span>
+            <span class="legend-item"><span class="cell previous"></span> Previous</span>
+            <span class="legend-item"><span class="cell current"></span> Current</span>
+          </div>
+          <span id="year-summary"></span>
+        </div>
+      </section>
+
+      <div id="backup-nudge" class="nudge hidden" role="status">
+        <span id="backup-nudge-text">You have unbacked-up streak data.</span>
+        <button id="nudge-export-btn" class="btn-ghost" type="button">Export backup</button>
       </div>
 
-      <!-- Subtle status message underneath -->
-      <p
-        id="status"
-        class="text-sm sm:text-base font-medium text-neutral-500 min-h-[1.5rem]"
-      >
-        Start your streak today
-      </p>
+      <div class="data-bar">
+        <button id="export-btn" class="btn-ghost" type="button">Export JSON</button>
+        <button id="import-btn" class="btn-ghost" type="button">Import &amp; Merge</button>
+        <button id="delete-btn" class="btn-ghost" type="button">Delete all</button>
+        <input id="import-file" type="file" accept="application/json,.json" class="hidden" />
+      </div>
 
-      <!-- Rounded pill-shaped action button -->
-      <button
-        id="done-btn"
-        type="button"
-        class="mt-2 px-8 py-3.5 rounded-full bg-neutral-900 text-white text-sm sm:text-base font-semibold shadow-sm transition-all duration-200 hover:bg-neutral-800 active:scale-95 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2 disabled:opacity-45 disabled:cursor-default disabled:hover:bg-neutral-900 disabled:active:scale-100"
-      >
-        Mark today done
-      </button>
+      <div id="confirm-bar" class="confirm-bar">
+        <span>Erase all logged days from this browser?</span>
+        <button id="confirm-cancel" class="btn-ghost" type="button">Cancel</button>
+        <button id="confirm-delete" class="btn-primary" style="padding:0.45rem 0.95rem;font-size:0.85rem;" type="button">Delete everything</button>
+      </div>
 
-      <!-- Full-year contribution calendar section -->
-      <section
-        aria-label="Year activity calendar"
-        class="w-full mt-10 pt-8 border-t border-neutral-100 flex flex-col items-center"
-      >
-        <div class="w-full flex items-center justify-between mb-3 px-1">
-          <h2 id="calendar-year" class="text-xs font-semibold tracking-wide uppercase text-neutral-500">
-            Activity
-          </h2>
-          <!-- Legend matching monochrome color scheme -->
-          <div class="flex items-center gap-3 sm:gap-4 text-[11px] text-neutral-500">
-            <span class="flex items-center gap-1.5">
-              <span class="inline-block w-2.5 h-2.5 rounded-[2px] bg-white border border-neutral-200"></span>
-              Unlogged
-            </span>
-            <span class="flex items-center gap-1.5">
-              <span class="inline-block w-2.5 h-2.5 rounded-[2px] bg-neutral-300 border border-neutral-300"></span>
-              Previous streaks
-            </span>
-            <span class="flex items-center gap-1.5">
-              <span class="inline-block w-2.5 h-2.5 rounded-[2px] bg-neutral-900 border border-neutral-900"></span>
-              Current streak
-            </span>
-          </div>
-        </div>
-
-        <!-- Scrollable container for mobile viewports -->
-        <div class="w-full overflow-x-auto pb-2">
-          <div class="inline-flex flex-col items-start min-w-max mx-auto">
-            <!-- Month labels row -->
-            <div id="month-labels" class="flex ml-7 mb-1.5 text-[10px] font-medium text-neutral-400"></div>
-
-            <div class="flex items-start gap-2">
-              <!-- Day-of-week labels column -->
-              <div class="flex flex-col justify-between gap-[3px] text-[10px] font-medium text-neutral-400 w-5 text-right select-none leading-[11px]">
-                <span class="h-[11px]"></span>
-                <span class="h-[11px]">M</span>
-                <span class="h-[11px]"></span>
-                <span class="h-[11px]">W</span>
-                <span class="h-[11px]"></span>
-                <span class="h-[11px]">F</span>
-                <span class="h-[11px]"></span>
-              </div>
-
-              <!-- Week columns grid generated by JavaScript -->
-              <div id="calendar-grid" class="flex gap-[3px]"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Subtle data management actions row -->
-      <section
-        aria-label="Data management"
-        class="w-full pt-4 border-t border-neutral-100 flex flex-col items-center gap-3"
-      >
-        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-          <button
-            id="export-btn"
-            type="button"
-            class="px-4 py-2 rounded-full border border-neutral-200 bg-white text-neutral-700 text-xs font-medium transition-colors hover:bg-neutral-50 hover:border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2"
-          >
-            Export
-          </button>
-
-          <button
-            id="import-btn"
-            type="button"
-            class="px-4 py-2 rounded-full border border-neutral-200 bg-white text-neutral-700 text-xs font-medium transition-colors hover:bg-neutral-50 hover:border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2"
-          >
-            Import
-          </button>
-          <input
-            id="import-input"
-            type="file"
-            accept=".json,application/json"
-            class="hidden"
-            aria-hidden="true"
-          />
-
-          <button
-            id="delete-btn"
-            type="button"
-            class="px-4 py-2 rounded-full border border-neutral-200 bg-white text-neutral-500 text-xs font-medium transition-colors hover:bg-neutral-50 hover:text-neutral-900 hover:border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2"
-          >
-            Delete data
-          </button>
-        </div>
-
-        <!-- Inline confirmation bar for deleting all data (hidden by default) -->
-        <div
-          id="delete-confirm"
-          role="alertdialog"
-          aria-labelledby="delete-confirm-text"
-          class="hidden w-full max-w-md px-4 py-3 rounded-2xl border border-neutral-200 bg-neutral-50 flex flex-col sm:flex-row items-center justify-between gap-3"
-        >
-          <span id="delete-confirm-text" class="text-xs font-medium text-neutral-700">
-            Delete all streak history?
-          </span>
-          <div class="flex items-center gap-2 shrink-0">
-            <button
-              id="delete-cancel-btn"
-              type="button"
-              class="px-3.5 py-1.5 rounded-full border border-neutral-200 bg-white text-neutral-700 text-xs font-medium transition-colors hover:bg-neutral-100 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-1"
-            >
-              Cancel
-            </button>
-            <button
-              id="delete-confirm-btn"
-              type="button"
-              class="px-3.5 py-1.5 rounded-full bg-neutral-900 text-white text-xs font-medium transition-colors hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-1"
-            >
-              Delete everything
-            </button>
-          </div>
-        </div>
-
-        <!-- Brief inline feedback message for export/import/delete actions -->
-        <p
-          id="feedback"
-          role="status"
-          aria-live="polite"
-          class="text-xs text-neutral-500 min-h-[1rem] transition-opacity duration-200"
-        ></p>
-      </section>
+      <div id="feedback" class="feedback" aria-live="polite"></div>
     </main>
 
     <script>
-      // Storage key for persisting the streak state in localStorage
       const STORAGE_KEY = "streak_tracker_v1";
+      const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+      const BACKUP_REMINDER_DAYS = 14;
+      const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-      /**
-       * Formats a Date object as a local calendar date string (YYYY-MM-DD).
-       * Avoids toISOString() so UTC conversion never shifts the day late at night.
-       * @param {Date} date
-       * @returns {string}
-       */
       function formatLocalDate(date) {
-        const year = date.getFullYear();
-        const month = String(date.getMonth() + 1).padStart(2, "0");
-        const day = String(date.getDate()).padStart(2, "0");
-        return `${year}-${month}-${day}`;
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
       }
 
-      /**
-       * Returns a local YYYY-MM-DD string offset from today by the given number of days.
-       * Anchors the clock at noon (12:00:00) to avoid Daylight Saving Time midnight shifts.
-       * @param {number} offset - Number of days to offset (0 = today, -1 = yesterday)
-       * @returns {string}
-       */
-      function offsetDays(offset) {
-        const date = new Date();
-        date.setHours(12, 0, 0, 0);
-        date.setDate(date.getDate() + offset);
-        return formatLocalDate(date);
+      function parseLocalDate(str) {
+        const [y, m, d] = str.split("-").map(Number);
+        return new Date(y, m - 1, d, 12, 0, 0, 0);
       }
 
-      /**
-       * Steps a YYYY-MM-DD local date string by a given number of days safely at noon.
-       * @param {string} dateStr - Local date string in YYYY-MM-DD format
-       * @param {number} delta - Number of days to shift
-       * @returns {string}
-       */
-      function shiftDateString(dateStr, delta) {
-        const [y, m, d] = dateStr.split("-").map(Number);
-        const date = new Date(y, m - 1, d, 12, 0, 0, 0);
-        date.setDate(date.getDate() + delta);
-        return formatLocalDate(date);
+      function offsetDays(offset, baseDate = null) {
+        const d = baseDate ? parseLocalDate(baseDate) : new Date();
+        d.setHours(12, 0, 0, 0);
+        d.setDate(d.getDate() + offset);
+        return formatLocalDate(d);
       }
 
-      /**
-       * Computes the set of YYYY-MM-DD strings that belong to the current active streak.
-       * A streak is active if the user logged today or yesterday, counting backwards consecutively.
-       * @param {Set<string>} historySet
-       * @returns {Set<string>}
-       */
-      function getActiveStreakDates(historySet) {
+      function normalizeHistory(arr) {
+        const unique = new Set();
+        if (Array.isArray(arr)) {
+          for (const item of arr) {
+            if (typeof item === "string" && DATE_RE.test(item)) {
+              unique.add(item);
+            }
+          }
+        }
+        return Array.from(unique).sort();
+      }
+
+      function computeStats(history) {
         const today = offsetDays(0);
         const yesterday = offsetDays(-1);
-        const active = new Set();
+        const set = new Set(history);
 
-        let cursor = historySet.has(today)
-          ? today
-          : historySet.has(yesterday)
-            ? yesterday
-            : null;
-
-        while (cursor && historySet.has(cursor)) {
-          active.add(cursor);
-          cursor = shiftDateString(cursor, -1);
+        // Current active streak set
+        const currentSet = new Set();
+        const anchor = set.has(today) ? today : set.has(yesterday) ? yesterday : null;
+        if (anchor) {
+          let cursor = anchor;
+          while (set.has(cursor)) {
+            currentSet.add(cursor);
+            cursor = offsetDays(-1, cursor);
+          }
         }
 
-        return active;
-      }
-
-      /**
-       * Loads, validates, and migrates the streak state from localStorage.
-       * Ensures a deduplicated sorted `history` array exists alongside `streak` and `lastCompletedDate`.
-       * @returns {{ streak: number, lastCompletedDate: string | null, history: string[] }}
-       */
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) {
-            return { streak: 0, lastCompletedDate: null, history: [] };
+        // Best streak across all history
+        let best = 0;
+        let run = 0;
+        let prev = null;
+        for (const d of history) {
+          if (prev && offsetDays(1, prev) === d) {
+            run += 1;
+          } else {
+            run = 1;
           }
-          const parsed = JSON.parse(raw);
-          if (!parsed || typeof parsed !== "object") {
-            return { streak: 0, lastCompletedDate: null, history: [] };
-          }
-
-          const historySet = new Set();
-          if (Array.isArray(parsed.history)) {
-            for (const item of parsed.history) {
-              if (typeof item === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item)) {
-                historySet.add(item);
-              }
-            }
-          }
-
-          // Migrate legacy state that only had `streak` and `lastCompletedDate`
-          const lastDate =
-            typeof parsed.lastCompletedDate === "string" &&
-            /^\d{4}-\d{2}-\d{2}$/.test(parsed.lastCompletedDate)
-              ? parsed.lastCompletedDate
-              : null;
-          const legacyStreak =
-            typeof parsed.streak === "number"
-              ? Math.max(0, Math.floor(parsed.streak))
-              : 0;
-
-          if (historySet.size === 0 && lastDate && legacyStreak > 0) {
-            for (let i = 0; i < legacyStreak; i++) {
-              historySet.add(shiftDateString(lastDate, -i));
-            }
-          }
-
-          const history = Array.from(historySet).sort();
-          return {
-            streak: legacyStreak,
-            lastCompletedDate: lastDate,
-            history,
-          };
-        } catch {
-          return { streak: 0, lastCompletedDate: null, history: [] };
+          if (run > best) best = run;
+          prev = d;
         }
-      }
 
-      /**
-       * Saves the current streak state to localStorage.
-       * @param {{ streak: number, lastCompletedDate: string | null, history: string[] }} state
-       */
-      function saveState(state) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch {
-          // Ignore storage quota or privacy-mode errors gracefully
-        }
-      }
-
-      /**
-       * Reconciles `streak` and `lastCompletedDate` directly from the `history` array
-       * so broken streaks reset cleanly while preserving past logged dates.
-       * @param {{ streak: number, lastCompletedDate: string | null, history: string[] }} state
-       * @returns {{ streak: number, lastCompletedDate: string | null, history: string[] }}
-       */
-      function reconcile(state) {
-        const historySet = new Set(state.history);
-        const history = Array.from(historySet).sort();
-        const activeDates = getActiveStreakDates(historySet);
-        const lastCompletedDate =
-          history.length > 0 ? history[history.length - 1] : null;
-
+        const lastCompletedDate = history.length ? history[history.length - 1] : null;
         return {
-          streak: activeDates.size,
+          streak: currentSet.size,
+          bestStreak: best,
           lastCompletedDate,
-          history,
+          currentSet,
+          allSet: set,
         };
       }
 
-      // DOM element references
+      function migrateLegacyState(raw) {
+        const history = normalizeHistory(raw && raw.history);
+        if (history.length === 0 && raw && typeof raw.streak === "number" && typeof raw.lastCompletedDate === "string" && DATE_RE.test(raw.lastCompletedDate)) {
+          const count = Math.max(0, Math.floor(raw.streak));
+          for (let i = 0; i < count; i++) {
+            history.push(offsetDays(-i, raw.lastCompletedDate));
+          }
+          history.sort();
+        }
+        return {
+          history: normalizeHistory(history),
+          lastExportedAt: typeof (raw && raw.lastExportedAt) === "string" ? raw.lastExportedAt : null,
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          if (!raw) return { history: [], lastExportedAt: null };
+          return migrateLegacyState(raw);
+        } catch {
+          return { history: [], lastExportedAt: null };
+        }
+      }
+
+      function saveState(state) {
+        const stats = computeStats(state.history);
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            streak: stats.streak,
+            lastCompletedDate: stats.lastCompletedDate,
+            history: state.history,
+            lastExportedAt: state.lastExportedAt,
+          })
+        );
+      }
+
       const countEl = document.getElementById("count");
       const statusEl = document.getElementById("status");
-      const btnEl = document.getElementById("done-btn");
-      const calendarYearEl = document.getElementById("calendar-year");
-      const monthLabelsEl = document.getElementById("month-labels");
+      const doneBtn = document.getElementById("done-btn");
+      const undoBtn = document.getElementById("undo-btn");
+      const bestStreakEl = document.getElementById("best-streak");
+      const totalDaysEl = document.getElementById("total-days");
+      const yearLabelEl = document.getElementById("year-label");
+      const prevYearBtn = document.getElementById("prev-year-btn");
+      const nextYearBtn = document.getElementById("next-year-btn");
+      const monthsRowEl = document.getElementById("months-row");
       const calendarGridEl = document.getElementById("calendar-grid");
-      const exportBtnEl = document.getElementById("export-btn");
-      const importBtnEl = document.getElementById("import-btn");
-      const importInputEl = document.getElementById("import-input");
-      const deleteBtnEl = document.getElementById("delete-btn");
-      const deleteConfirmEl = document.getElementById("delete-confirm");
-      const deleteCancelBtnEl = document.getElementById("delete-cancel-btn");
-      const deleteConfirmBtnEl = document.getElementById("delete-confirm-btn");
+      const yearSummaryEl = document.getElementById("year-summary");
+      const backupNudgeEl = document.getElementById("backup-nudge");
+      const backupNudgeTextEl = document.getElementById("backup-nudge-text");
+      const nudgeExportBtn = document.getElementById("nudge-export-btn");
+      const exportBtn = document.getElementById("export-btn");
+      const importBtn = document.getElementById("import-btn");
+      const importFileInput = document.getElementById("import-file");
+      const deleteBtn = document.getElementById("delete-btn");
+      const confirmBarEl = document.getElementById("confirm-bar");
+      const confirmCancelBtn = document.getElementById("confirm-cancel");
+      const confirmDeleteBtn = document.getElementById("confirm-delete");
       const feedbackEl = document.getElementById("feedback");
 
+      let state = loadState();
+      saveState(state);
+
+      const currentYear = new Date().getFullYear();
+      let selectedYear = currentYear;
       let feedbackTimer = null;
 
-      /**
-       * Displays a brief inline feedback message below the action buttons.
-       * @param {string} message
-       * @param {boolean} isError
-       */
-      function showFeedback(message, isError = false) {
-        if (feedbackTimer) {
-          window.clearTimeout(feedbackTimer);
-        }
+      function showFeedback(message) {
         feedbackEl.textContent = message;
-        feedbackEl.classList.toggle("text-neutral-900", isError);
-        feedbackEl.classList.toggle("font-medium", isError);
-        feedbackEl.classList.toggle("text-neutral-500", !isError);
-
-        feedbackTimer = window.setTimeout(() => {
+        clearTimeout(feedbackTimer);
+        feedbackTimer = setTimeout(() => {
           feedbackEl.textContent = "";
-          feedbackEl.classList.remove("text-neutral-900", "font-medium");
-          feedbackEl.classList.add("text-neutral-500");
         }, 4000);
       }
 
-      /**
-       * Parses and validates an imported JSON object into a reconciled streak state.
-       * Supports `history` arrays of YYYY-MM-DD strings and falls back to `streak`/`lastCompletedDate`.
-       * @param {unknown} parsed
-       * @returns {{ streak: number, lastCompletedDate: string | null, history: string[] }}
-       */
-      function parseImportedState(parsed) {
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-          throw new Error("Backup file must contain a JSON object.");
-        }
+      function renderCalendar(stats) {
+        const today = offsetDays(0);
+        const minYear = state.history.length ? Number(state.history[0].slice(0, 4)) : currentYear;
+        if (selectedYear < minYear) selectedYear = minYear;
+        if (selectedYear > currentYear) selectedYear = currentYear;
 
-        const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-        const historySet = new Set();
+        yearLabelEl.textContent = String(selectedYear);
+        prevYearBtn.disabled = selectedYear <= Math.min(minYear, currentYear - 1);
+        nextYearBtn.disabled = selectedYear >= currentYear;
 
-        if (Array.isArray(parsed.history)) {
-          for (const item of parsed.history) {
-            if (typeof item === "string" && datePattern.test(item)) {
-              historySet.add(item);
-            }
-          }
-        }
+        const jan1 = new Date(selectedYear, 0, 1, 12, 0, 0, 0);
+        const dec31 = new Date(selectedYear, 11, 31, 12, 0, 0, 0);
+        const leadingBlanks = jan1.getDay();
 
-        const lastDate =
-          typeof parsed.lastCompletedDate === "string" &&
-          datePattern.test(parsed.lastCompletedDate)
-            ? parsed.lastCompletedDate
-            : null;
-        const rawStreak =
-          typeof parsed.streak === "number" && Number.isFinite(parsed.streak)
-            ? Math.max(0, Math.floor(parsed.streak))
-            : 0;
-
-        if (historySet.size === 0 && lastDate && rawStreak > 0) {
-          for (let i = 0; i < rawStreak; i++) {
-            historySet.add(shiftDateString(lastDate, -i));
-          }
-        } else if (historySet.size === 0 && !Array.isArray(parsed.history)) {
-          throw new Error("No valid streak history found in file.");
-        }
-
-        return reconcile({
-          streak: 0,
-          lastCompletedDate: null,
-          history: Array.from(historySet),
-        });
-      }
-
-      // Initialize state on load and persist any reconciliation/migration
-      let state = reconcile(loadState());
-      saveState(state);
-
-      /**
-       * Renders the GitHub-style full year calendar grid (Jan 1 to Dec 31 of the current year).
-       * Colors:
-       *  - Current active streak: dark grey / near-black (#171717)
-       *  - Previous streaks: light grey (#d4d4d4)
-       *  - Unlogged days: plain white (#ffffff) with subtle light border (#e5e5e5)
-       * @param {Set<string>} historySet
-       * @param {Set<string>} activeSet
-       * @param {string} today
-       */
-      function renderCalendar(historySet, activeSet, today) {
-        const currentYear = new Date().getFullYear();
-        calendarYearEl.textContent = `${currentYear} Activity`;
         calendarGridEl.innerHTML = "";
-        monthLabelsEl.innerHTML = "";
+        monthsRowEl.innerHTML = "";
 
-        const monthNames = [
-          "Jan",
-          "Feb",
-          "Mar",
-          "Apr",
-          "May",
-          "Jun",
-          "Jul",
-          "Aug",
-          "Sep",
-          "Oct",
-          "Nov",
-          "Dec",
-        ];
-
-        const startDate = new Date(currentYear, 0, 1, 12, 0, 0, 0);
-        const endDate = new Date(currentYear, 11, 31, 12, 0, 0, 0);
-
-        // Align grid start to the Sunday on or before Jan 1
-        const gridStart = new Date(startDate);
-        gridStart.setDate(gridStart.getDate() - gridStart.getDay());
-
-        const weeks = [];
-        const monthPositions = new Map();
-        const cursor = new Date(gridStart);
-        let weekIndex = 0;
-
-        while (cursor <= endDate || cursor.getDay() !== 0) {
-          const week = [];
-          for (let dayOfWeek = 0; dayOfWeek < 7; dayOfWeek++) {
-            const inYear = cursor.getFullYear() === currentYear;
-            if (inYear && cursor.getDate() === 1) {
-              monthPositions.set(weekIndex, monthNames[cursor.getMonth()]);
-            }
-            week.push({
-              dateStr: formatLocalDate(cursor),
-              inYear,
-            });
-            cursor.setDate(cursor.getDate() + 1);
-          }
-          weeks.push(week);
-          weekIndex++;
-          if (cursor > endDate && cursor.getDay() === 0) break;
+        const monthStarts = new Map();
+        for (let i = 0; i < leadingBlanks; i++) {
+          const blank = document.createElement("div");
+          blank.className = "cell empty";
+          calendarGridEl.appendChild(blank);
         }
 
-        // Render month labels aligned above each week column (11px cell + 3px gap = 14px)
-        let lastLabelWeek = -3;
-        weeks.forEach((_, idx) => {
-          const labelCell = document.createElement("span");
-          labelCell.className = "w-[14px] shrink-0 text-left overflow-visible whitespace-nowrap";
-          if (monthPositions.has(idx) && idx - lastLabelWeek >= 3) {
-            labelCell.textContent = monthPositions.get(idx);
-            lastLabelWeek = idx;
+        let loggedInYear = 0;
+        let cellIndex = leadingBlanks;
+        for (let d = new Date(jan1); d <= dec31; d.setDate(d.getDate() + 1)) {
+          const dateStr = formatLocalDate(d);
+          const col = Math.floor(cellIndex / 7);
+          if (d.getDate() === 1) {
+            monthStarts.set(col, MONTH_NAMES[d.getMonth()]);
           }
-          monthLabelsEl.appendChild(labelCell);
-        });
 
-        // Render week columns and day cells
-        weeks.forEach((week) => {
-          const col = document.createElement("div");
-          col.className = "flex flex-col gap-[3px]";
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          let label = "Unlogged";
 
-          week.forEach(({ dateStr, inYear }) => {
-            const cell = document.createElement("div");
-            cell.className = "w-[11px] h-[11px] rounded-[2px] border transition-colors duration-150";
+          if (stats.currentSet.has(dateStr)) {
+            cell.classList.add("current");
+            label = "Current streak";
+            loggedInYear += 1;
+          } else if (stats.allSet.has(dateStr)) {
+            cell.classList.add("previous");
+            label = "Previous streak";
+            loggedInYear += 1;
+          }
 
-            if (!inYear) {
-              // Empty spacer for padding days outside the current year
-              cell.classList.add("bg-transparent", "border-transparent");
-              cell.setAttribute("aria-hidden", "true");
-            } else {
-              const isCurrentStreak = activeSet.has(dateStr);
-              const isPreviousStreak = !isCurrentStreak && historySet.has(dateStr);
-              const isToday = dateStr === today;
+          if (dateStr === today) {
+            cell.classList.add("today");
+          }
 
-              let statusLabel = "Unlogged";
-              if (isCurrentStreak) {
-                cell.classList.add("bg-neutral-900", "border-neutral-900");
-                statusLabel = "Current streak";
-              } else if (isPreviousStreak) {
-                cell.classList.add("bg-neutral-300", "border-neutral-300");
-                statusLabel = "Previous streak";
-              } else {
-                cell.classList.add("bg-white", "border-neutral-200");
-              }
+          cell.title = `${dateStr} — ${label}`;
+          calendarGridEl.appendChild(cell);
+          cellIndex += 1;
+        }
 
-              if (isToday) {
-                cell.classList.add("ring-1", "ring-neutral-900", "ring-offset-1");
-              }
+        const totalCols = Math.ceil(cellIndex / 7);
+        monthsRowEl.style.gridTemplateColumns = `repeat(${totalCols}, 11px)`;
+        for (let c = 0; c < totalCols; c++) {
+          const span = document.createElement("span");
+          span.textContent = monthStarts.get(c) || "";
+          monthsRowEl.appendChild(span);
+        }
 
-              const tooltip = `${dateStr} — ${statusLabel}${isToday ? " (Today)" : ""}`;
-              cell.title = tooltip;
-              cell.setAttribute("aria-label", tooltip);
-            }
-
-            col.appendChild(cell);
-          });
-
-          calendarGridEl.appendChild(col);
-        });
+        yearSummaryEl.textContent = `${loggedInYear} logged in ${selectedYear}`;
       }
 
-      /**
-       * Updates the DOM to reflect the current streak state, button state, and year calendar.
-       */
+      function renderNudge() {
+        if (state.history.length === 0) {
+          backupNudgeEl.classList.add("hidden");
+          return;
+        }
+        if (!state.lastExportedAt) {
+          backupNudgeTextEl.textContent = "Tip: export a JSON backup occasionally—data stays only in this browser.";
+          backupNudgeEl.classList.remove("hidden");
+          return;
+        }
+        const daysSince = Math.floor((Date.now() - Date.parse(state.lastExportedAt)) / (1000 * 60 * 60 * 24));
+        if (daysSince >= BACKUP_REMINDER_DAYS) {
+          backupNudgeTextEl.textContent = `Last backup was ${daysSince} days ago.`;
+          backupNudgeEl.classList.remove("hidden");
+        } else {
+          backupNudgeEl.classList.add("hidden");
+        }
+      }
+
       function render() {
         const today = offsetDays(0);
-        const historySet = new Set(state.history);
-        const activeSet = getActiveStreakDates(historySet);
-        const doneToday = historySet.has(today);
+        const stats = computeStats(state.history);
+        const doneToday = stats.allSet.has(today);
 
-        countEl.textContent = String(state.streak);
-        btnEl.disabled = doneToday;
-        btnEl.textContent = doneToday ? "Done today" : "Mark today done";
+        countEl.textContent = String(stats.streak);
+        bestStreakEl.textContent = String(stats.bestStreak);
+        totalDaysEl.textContent = String(state.history.length);
 
-        if (doneToday) {
-          statusEl.textContent = `Logged for ${today}`;
-        } else if (state.streak > 0) {
-          statusEl.textContent = "Keep it alive before midnight";
-        } else {
-          statusEl.textContent = "Start your streak today";
-        }
+        doneBtn.disabled = doneToday;
+        doneBtn.textContent = doneToday ? "Done today" : "Mark today done";
+        undoBtn.classList.toggle("hidden", !doneToday);
 
-        renderCalendar(historySet, activeSet, today);
+        statusEl.textContent = doneToday
+          ? `Logged for ${today}`
+          : stats.streak > 0
+            ? "Keep it alive before midnight"
+            : "Start your streak today";
+
+        renderCalendar(stats);
+        renderNudge();
       }
 
-      // Handle marking today's activity as done
-      btnEl.addEventListener("click", () => {
+      function exportBackup() {
         const today = offsetDays(0);
-        const historySet = new Set(state.history);
-        if (historySet.has(today)) return;
-
-        historySet.add(today);
-        state = reconcile({
-          ...state,
-          history: Array.from(historySet),
-        });
+        const stats = computeStats(state.history);
+        state.lastExportedAt = new Date().toISOString();
         saveState(state);
-        render();
 
-        // Subtle scale pop animation on completion
-        countEl.classList.add("scale-105");
-        window.setTimeout(() => {
-          countEl.classList.remove("scale-105");
-        }, 180);
+        const payload = {
+          version: 1,
+          exportedAt: state.lastExportedAt,
+          streak: stats.streak,
+          lastCompletedDate: stats.lastCompletedDate,
+          history: state.history,
+        };
+
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `streak-backup-${today}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        renderNudge();
+        showFeedback("Backup exported.");
+      }
+
+      doneBtn.addEventListener("click", () => {
+        const today = offsetDays(0);
+        if (state.history.includes(today)) return;
+        state.history = normalizeHistory([...state.history, today]);
+        saveState(state);
+        selectedYear = currentYear;
+        render();
       });
 
-      // Handle exporting current streak data as a downloadable JSON file
-      exportBtnEl.addEventListener("click", () => {
-        try {
-          const today = offsetDays(0);
-          const payload = {
-            version: 1,
-            exportedAt: new Date().toISOString(),
-            streak: state.streak,
-            lastCompletedDate: state.lastCompletedDate,
-            history: state.history,
-          };
-          const blob = new Blob([JSON.stringify(payload, null, 2)], {
-            type: "application/json",
-          });
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = `streak-backup-${today}.json`;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          URL.revokeObjectURL(url);
-          showFeedback(`Exported ${state.history.length} logged day${state.history.length === 1 ? "" : "s"}.`);
-        } catch {
-          showFeedback("Could not export backup file.", true);
+      undoBtn.addEventListener("click", () => {
+        const today = offsetDays(0);
+        if (!state.history.includes(today)) return;
+        state.history = state.history.filter((d) => d !== today);
+        saveState(state);
+        render();
+        showFeedback("Today's check-in undone.");
+      });
+
+      prevYearBtn.addEventListener("click", () => {
+        selectedYear -= 1;
+        render();
+      });
+
+      nextYearBtn.addEventListener("click", () => {
+        if (selectedYear < currentYear) {
+          selectedYear += 1;
+          render();
         }
       });
 
-      // Trigger hidden file input when clicking Import
-      importBtnEl.addEventListener("click", () => {
-        deleteConfirmEl.classList.add("hidden");
-        importInputEl.click();
+      exportBtn.addEventListener("click", exportBackup);
+      nudgeExportBtn.addEventListener("click", exportBackup);
+
+      importBtn.addEventListener("click", () => {
+        importFileInput.value = "";
+        importFileInput.click();
       });
 
-      // Handle reading, validating, and applying an imported JSON backup file
-      importInputEl.addEventListener("change", (event) => {
+      importFileInput.addEventListener("change", (event) => {
         const file = event.target.files && event.target.files[0];
         if (!file) return;
 
@@ -634,61 +710,60 @@
         reader.onload = () => {
           try {
             const parsed = JSON.parse(String(reader.result));
-            state = parseImportedState(parsed);
+            const incoming = migrateLegacyState(parsed).history;
+            if (incoming.length === 0) {
+              showFeedback("No valid dates found in that file.");
+              return;
+            }
+            const beforeCount = state.history.length;
+            state.history = normalizeHistory([...state.history, ...incoming]);
+            const addedCount = state.history.length - beforeCount;
             saveState(state);
             render();
             showFeedback(
-              `Imported ${state.history.length} logged day${state.history.length === 1 ? "" : "s"}.`
+              addedCount > 0
+                ? `Merged ${addedCount} new day${addedCount === 1 ? "" : "s"}.`
+                : "Backup merged — all dates were already logged."
             );
-          } catch (err) {
-            const message =
-              err instanceof Error ? err.message : "Invalid backup file.";
-            showFeedback(`Import failed: ${message}`, true);
-          } finally {
-            importInputEl.value = "";
+          } catch {
+            showFeedback("Could not read that JSON file.");
           }
-        };
-        reader.onerror = () => {
-          showFeedback("Import failed: could not read file.", true);
-          importInputEl.value = "";
         };
         reader.readAsText(file);
       });
 
-      // Show inline delete confirmation bar
-      deleteBtnEl.addEventListener("click", () => {
-        deleteConfirmEl.classList.remove("hidden");
-        deleteCancelBtnEl.focus();
+      deleteBtn.addEventListener("click", () => {
+        confirmBarEl.classList.add("open");
       });
 
-      // Cancel deletion
-      deleteCancelBtnEl.addEventListener("click", () => {
-        deleteConfirmEl.classList.add("hidden");
+      confirmCancelBtn.addEventListener("click", () => {
+        confirmBarEl.classList.remove("open");
       });
 
-      // Confirm deletion: clear localStorage, reset state, and re-render
-      deleteConfirmBtnEl.addEventListener("click", () => {
-        try {
-          localStorage.removeItem(STORAGE_KEY);
-        } catch {
-          // Ignore storage removal errors gracefully
-        }
-        state = { streak: 0, lastCompletedDate: null, history: [] };
-        deleteConfirmEl.classList.add("hidden");
+      confirmDeleteBtn.addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = { history: [], lastExportedAt: null };
+        saveState(state);
+        selectedYear = currentYear;
+        confirmBarEl.classList.remove("open");
         render();
         showFeedback("All streak data deleted.");
       });
 
-      // Re-check for midnight rollovers or broken streaks when returning to the tab
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") {
-          state = reconcile(loadState());
-          saveState(state);
+      window.addEventListener("storage", (event) => {
+        if (event.key === STORAGE_KEY) {
+          state = loadState();
           render();
         }
       });
 
-      // Initial render
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          state = loadState();
+          render();
+        }
+      });
+
       render();
     </script>
   </body>

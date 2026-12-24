@@ -108,6 +108,81 @@
           </div>
         </div>
       </section>
+
+      <!-- Subtle data management actions row -->
+      <section
+        aria-label="Data management"
+        class="w-full pt-4 border-t border-neutral-100 flex flex-col items-center gap-3"
+      >
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+          <button
+            id="export-btn"
+            type="button"
+            class="px-4 py-2 rounded-full border border-neutral-200 bg-white text-neutral-700 text-xs font-medium transition-colors hover:bg-neutral-50 hover:border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2"
+          >
+            Export
+          </button>
+
+          <button
+            id="import-btn"
+            type="button"
+            class="px-4 py-2 rounded-full border border-neutral-200 bg-white text-neutral-700 text-xs font-medium transition-colors hover:bg-neutral-50 hover:border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2"
+          >
+            Import
+          </button>
+          <input
+            id="import-input"
+            type="file"
+            accept=".json,application/json"
+            class="hidden"
+            aria-hidden="true"
+          />
+
+          <button
+            id="delete-btn"
+            type="button"
+            class="px-4 py-2 rounded-full border border-neutral-200 bg-white text-neutral-500 text-xs font-medium transition-colors hover:bg-neutral-50 hover:text-neutral-900 hover:border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2"
+          >
+            Delete data
+          </button>
+        </div>
+
+        <!-- Inline confirmation bar for deleting all data (hidden by default) -->
+        <div
+          id="delete-confirm"
+          role="alertdialog"
+          aria-labelledby="delete-confirm-text"
+          class="hidden w-full max-w-md px-4 py-3 rounded-2xl border border-neutral-200 bg-neutral-50 flex flex-col sm:flex-row items-center justify-between gap-3"
+        >
+          <span id="delete-confirm-text" class="text-xs font-medium text-neutral-700">
+            Delete all streak history?
+          </span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button
+              id="delete-cancel-btn"
+              type="button"
+              class="px-3.5 py-1.5 rounded-full border border-neutral-200 bg-white text-neutral-700 text-xs font-medium transition-colors hover:bg-neutral-100 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-1"
+            >
+              Cancel
+            </button>
+            <button
+              id="delete-confirm-btn"
+              type="button"
+              class="px-3.5 py-1.5 rounded-full bg-neutral-900 text-white text-xs font-medium transition-colors hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-1"
+            >
+              Delete everything
+            </button>
+          </div>
+        </div>
+
+        <!-- Brief inline feedback message for export/import/delete actions -->
+        <p
+          id="feedback"
+          role="status"
+          aria-live="polite"
+          class="text-xs text-neutral-500 min-h-[1rem] transition-opacity duration-200"
+        ></p>
+      </section>
     </main>
 
     <script>
@@ -270,6 +345,84 @@
       const calendarYearEl = document.getElementById("calendar-year");
       const monthLabelsEl = document.getElementById("month-labels");
       const calendarGridEl = document.getElementById("calendar-grid");
+      const exportBtnEl = document.getElementById("export-btn");
+      const importBtnEl = document.getElementById("import-btn");
+      const importInputEl = document.getElementById("import-input");
+      const deleteBtnEl = document.getElementById("delete-btn");
+      const deleteConfirmEl = document.getElementById("delete-confirm");
+      const deleteCancelBtnEl = document.getElementById("delete-cancel-btn");
+      const deleteConfirmBtnEl = document.getElementById("delete-confirm-btn");
+      const feedbackEl = document.getElementById("feedback");
+
+      let feedbackTimer = null;
+
+      /**
+       * Displays a brief inline feedback message below the action buttons.
+       * @param {string} message
+       * @param {boolean} isError
+       */
+      function showFeedback(message, isError = false) {
+        if (feedbackTimer) {
+          window.clearTimeout(feedbackTimer);
+        }
+        feedbackEl.textContent = message;
+        feedbackEl.classList.toggle("text-neutral-900", isError);
+        feedbackEl.classList.toggle("font-medium", isError);
+        feedbackEl.classList.toggle("text-neutral-500", !isError);
+
+        feedbackTimer = window.setTimeout(() => {
+          feedbackEl.textContent = "";
+          feedbackEl.classList.remove("text-neutral-900", "font-medium");
+          feedbackEl.classList.add("text-neutral-500");
+        }, 4000);
+      }
+
+      /**
+       * Parses and validates an imported JSON object into a reconciled streak state.
+       * Supports `history` arrays of YYYY-MM-DD strings and falls back to `streak`/`lastCompletedDate`.
+       * @param {unknown} parsed
+       * @returns {{ streak: number, lastCompletedDate: string | null, history: string[] }}
+       */
+      function parseImportedState(parsed) {
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("Backup file must contain a JSON object.");
+        }
+
+        const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+        const historySet = new Set();
+
+        if (Array.isArray(parsed.history)) {
+          for (const item of parsed.history) {
+            if (typeof item === "string" && datePattern.test(item)) {
+              historySet.add(item);
+            }
+          }
+        }
+
+        const lastDate =
+          typeof parsed.lastCompletedDate === "string" &&
+          datePattern.test(parsed.lastCompletedDate)
+            ? parsed.lastCompletedDate
+            : null;
+        const rawStreak =
+          typeof parsed.streak === "number" && Number.isFinite(parsed.streak)
+            ? Math.max(0, Math.floor(parsed.streak))
+            : 0;
+
+        if (historySet.size === 0 && lastDate && rawStreak > 0) {
+          for (let i = 0; i < rawStreak; i++) {
+            historySet.add(shiftDateString(lastDate, -i));
+          }
+        } else if (historySet.size === 0 && !Array.isArray(parsed.history)) {
+          throw new Error("No valid streak history found in file.");
+        }
+
+        return reconcile({
+          streak: 0,
+          lastCompletedDate: null,
+          history: Array.from(historySet),
+        });
+      }
 
       // Initialize state on load and persist any reconciliation/migration
       let state = reconcile(loadState());
@@ -436,6 +589,94 @@
         window.setTimeout(() => {
           countEl.classList.remove("scale-105");
         }, 180);
+      });
+
+      // Handle exporting current streak data as a downloadable JSON file
+      exportBtnEl.addEventListener("click", () => {
+        try {
+          const today = offsetDays(0);
+          const payload = {
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            streak: state.streak,
+            lastCompletedDate: state.lastCompletedDate,
+            history: state.history,
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], {
+            type: "application/json",
+          });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `streak-backup-${today}.json`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+          showFeedback(`Exported ${state.history.length} logged day${state.history.length === 1 ? "" : "s"}.`);
+        } catch {
+          showFeedback("Could not export backup file.", true);
+        }
+      });
+
+      // Trigger hidden file input when clicking Import
+      importBtnEl.addEventListener("click", () => {
+        deleteConfirmEl.classList.add("hidden");
+        importInputEl.click();
+      });
+
+      // Handle reading, validating, and applying an imported JSON backup file
+      importInputEl.addEventListener("change", (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            state = parseImportedState(parsed);
+            saveState(state);
+            render();
+            showFeedback(
+              `Imported ${state.history.length} logged day${state.history.length === 1 ? "" : "s"}.`
+            );
+          } catch (err) {
+            const message =
+              err instanceof Error ? err.message : "Invalid backup file.";
+            showFeedback(`Import failed: ${message}`, true);
+          } finally {
+            importInputEl.value = "";
+          }
+        };
+        reader.onerror = () => {
+          showFeedback("Import failed: could not read file.", true);
+          importInputEl.value = "";
+        };
+        reader.readAsText(file);
+      });
+
+      // Show inline delete confirmation bar
+      deleteBtnEl.addEventListener("click", () => {
+        deleteConfirmEl.classList.remove("hidden");
+        deleteCancelBtnEl.focus();
+      });
+
+      // Cancel deletion
+      deleteCancelBtnEl.addEventListener("click", () => {
+        deleteConfirmEl.classList.add("hidden");
+      });
+
+      // Confirm deletion: clear localStorage, reset state, and re-render
+      deleteConfirmBtnEl.addEventListener("click", () => {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch {
+          // Ignore storage removal errors gracefully
+        }
+        state = { streak: 0, lastCompletedDate: null, history: [] };
+        deleteConfirmEl.classList.add("hidden");
+        render();
+        showFeedback("All streak data deleted.");
       });
 
       // Re-check for midnight rollovers or broken streaks when returning to the tab
